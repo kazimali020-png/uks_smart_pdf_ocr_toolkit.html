@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart PDF & Image OCR Toolkit | UKS Academy Utility SaaS</title>
+    <meta name="description" content="Convert images to PDF, merge multiple PDFs, compress scanned documents, and extract editable English, Urdu & Arabic text from images with UKS Academy.">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Real Client-Side PDF Engine (pdf-lib) -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- Real Client-Side Multi-Lingual OCR Engine (Tesseract.js v5) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-rtl { font-family: 'Noto Sans Arabic', sans-serif; line-height: 1.9; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================================== -->
+    <!-- TOP SAAS HEADER                                            -->
+    <!-- ========================================================== -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <!-- UKS Academy Brand Identity -->
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="https://www.uksacademy.com" class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-extrabold shadow-xs shrink-0" title="UKS Academy Home">
+                    <i data-lucide="file-stack" class="w-5 h-5"></i>
+                </a>
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-base sm:text-lg text-slate-900 tracking-tight truncate">UKS Academy</span>
+                        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">PDF &amp; OCR SaaS</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">100% Private Browser-Side Image-to-PDF, PDF Merger, Compressor &amp; OCR</p>
+                </div>
+            </div>
+
+            <!-- Security Badge & Freemium Plan -->
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                    <i data-lucide="lock" class="w-3 h-3"></i>
+                    <span>Local Zero-Upload Privacy</span>
+                </span>
+
+                <button type="button" onclick="openPlanModal()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-all">
+                    <span id="plan-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="plan-label">Free Plan (5 Tasks/Day)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4-in-1 Toolkit Navigation Tabs -->
+        <div class="bg-slate-50 border-t border-slate-200 px-4 py-2">
+            <div class="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto">
+                <button type="button" onclick="switchToolTab('img2pdf')" id="tab-btn-img2pdf" class="px-3.5 py-1.5 rounded-lg bg-white text-purple-700 shadow-xs text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="images" class="w-3.5 h-3.5"></i>
+                    <span>1. Images to PDF</span>
+                </button>
+                <button type="button" onclick="switchToolTab('merge')" id="tab-btn-merge" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="merge" class="w-3.5 h-3.5"></i>
+                    <span>2. Merge PDFs</span>
+                </button>
+                <button type="button" onclick="switchToolTab('compress')" id="tab-btn-compress" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                    <span>3. Compress Scan / PDF</span>
+                </button>
+                <button type="button" onclick="switchToolTab('ocr')" id="tab-btn-ocr" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
+                    <span>4. Image to Text (OCR)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================== -->
+    <!-- MAIN TOOLKIT CONTAINER                                     -->
+    <!-- ========================================================== -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-8 space-y-6">
+
+        <!-- ====================================================== -->
+        <!-- TOOL 1: IMAGES TO PDF CONVERTER (MULTI-PAGE A4 / FIT)  -->
+        <!-- ====================================================== -->
+        <section id="tool-img2pdf" class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-600">Tool 1 • Real PDF-Lib Engine</span>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Convert Photos, Notes &amp; Scans to PDF</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Combine multiple JPG, PNG, or WebP pages into a single crisp, downloadable PDF document.</p>
+                </div>
+                <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-2 shrink-0">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Select Images (JPG / PNG)</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="handleImg2PdfFiles(event)" class="hidden">
+                </label>
+            </div>
+
+            <!-- Page Layout & Margin Options -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Page Size</label>
+                    <select id="pdf-page-size" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        <option value="A4" selected>A4 Standard (210 × 297 mm)</option>
+                        <option value="LETTER">US Letter (8.5 × 11 in)</option>
+                        <option value="FIT">Original Image Dimensions</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Page Margin</label>
+                    <select id="pdf-margin" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        <option value="24" selected>Standard Margin (24 pt)</option>
+                        <option value="0">Zero Margin (Full Bleed)</option>
+                        <option value="48">Wide Margin (48 pt)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Output Filename</label>
+                    <input type="text" id="pdf-output-name" value="uks_compiled_document.pdf" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono">
+                </div>
+            </div>
+
+            <!-- Selected Images Queue -->
+            <div id="img2pdf-list" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="col-span-full py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs text-slate-400">
+                    No images selected yet. Click <strong>"Select Images (JPG / PNG)"</strong> above to add pages.
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <button type="button" onclick="clearImg2PdfQueue()" class="text-xs font-bold text-slate-500 hover:text-rose-600">Clear Queue</button>
+                <button type="button" id="btn-build-pdf" onclick="buildImagePdf()" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-purple-700 text-white text-xs font-extrabold shadow-md transition-all flex items-center gap-2">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>Generate &amp; Download PDF</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ====================================================== -->
+        <!-- TOOL 2: MERGE MULTIPLE PDF FILES                       -->
+        <!-- ====================================================== -->
+        <section id="tool-merge" class="hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Tool 2 • Multi-Document Merger</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Merge Multiple PDF Files into One</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Combine assignments, contracts, invoices, or chapters in your exact chosen order.</p>
+                </div>
+                <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-2 shrink-0">
+                    <i data-lucide="file-plus" class="w-4 h-4"></i>
+                    <span>Add PDF Files</span>
+                    <input type="file" accept="application/pdf" multiple onchange="handleMergePdfFiles(event)" class="hidden">
+                </label>
+            </div>
+
+            <div id="merge-pdf-list" class="space-y-2.5">
+                <div class="py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs text-slate-400">
+                    Upload 2 or more <strong>.PDF</strong> files to reorder and merge them locally.
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                <input type="text" id="merge-output-name" value="uks_merged_file.pdf" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono sm:w-64">
+                <button type="button" id="btn-merge-pdfs" onclick="mergeSelectedPdfs()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="merge" class="w-4 h-4"></i>
+                    <span>Merge &amp; Download Combined PDF</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ====================================================== -->
+        <!-- TOOL 3: COMPRESS IMAGES & SCANNED DOCUMENTS FOR PDF    -->
+        <!-- ====================================================== -->
+        <section id="tool-compress" class="hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Tool 3 • Smart Size Reducer</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Compress Scanned Pages &amp; Export Lightweight PDF</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Shrink large phone-camera document scans by up to 80% for email, portal uploads, or WhatsApp.</p>
+                </div>
+                <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-2 shrink-0">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Select Scans / Images</span>
+                    <input type="file" accept="image/*" multiple onchange="handleCompressFiles(event)" class="hidden">
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                <div>
+                    <div class="flex justify-between font-bold text-slate-700 mb-1">
+                        <span>Compression Quality</span>
+                        <span id="compress-quality-label" class="text-emerald-700">65% (Recommended)</span>
+                    </div>
+                    <input type="range" id="compress-quality-slider" min="20" max="90" value="65" oninput="updateCompressionPreview()" class="w-full accent-emerald-600">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Max Page Width (Resolution)</label>
+                    <select id="compress-max-width" onchange="updateCompressionPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        <option value="1240" selected>1240 px (Crisp A4 Email Quality)</option>
+                        <option value="900">900 px (Ultra-Light Portal Upload)</option>
+                        <option value="1654">1654 px (High-Detail Print)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="compress-results-box" class="space-y-2.5">
+                <div class="py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs text-slate-400">
+                    Select high-resolution document photos to see real-time before/after file size savings.
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-100">
+                <button type="button" onclick="downloadCompressedPdf()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition-all flex items-center gap-2">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>Download Compressed PDF</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ====================================================== -->
+        <!-- TOOL 4: MULTI-LINGUAL IMAGE TO TEXT (REAL OCR ENGINE)  -->
+        <!-- ====================================================== -->
+        <section id="tool-ocr" class="hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">Tool 4 • Real Tesseract.js OCR Engine</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Extract Editable Text from Images, Books &amp; Receipts</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Supports English, Urdu (اردو), Arabic (العربية), and French optical character recognition.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- Left: Image Upload & Language Selection -->
+                <div class="md:col-span-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Document Language</label>
+                        <select id="ocr-lang-select" onchange="syncOcrDirection()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                            <option value="eng" selected>English (eng)</option>
+                            <option value="urd">Urdu — اردو (urd)</option>
+                            <option value="ara">Arabic — العربية (ara)</option>
+                            <option value="fra">French — Français (fra)</option>
+                        </select>
+                    </div>
+
+                    <label class="block cursor-pointer border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-2xl p-6 text-center space-y-2 transition-all bg-slate-50">
+                        <i data-lucide="image-plus" class="w-8 h-8 text-amber-600 mx-auto"></i>
+                        <span class="block text-xs font-extrabold text-slate-800">Click to Upload Book Page, Note or Screenshot</span>
+                        <span class="block text-[11px] text-slate-500">JPG, PNG, or WebP</span>
+                        <input type="file" accept="image/*" onchange="handleOcrImageUpload(event)" class="hidden">
+                    </label>
+
+                    <div id="ocr-preview-wrapper" class="hidden rounded-xl border border-slate-200 overflow-hidden bg-slate-900">
+                        <img id="ocr-preview-img" src="" alt="OCR Source Preview" class="w-full max-h-56 object-contain mx-auto">
+                    </div>
+
+                    <button type="button" id="btn-run-ocr" onclick="runTesseractOCR()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="scan-text" class="w-4 h-4"></i>
+                        <span>Extract Text Now</span>
+                    </button>
+
+                    <!-- OCR Progress Bar -->
+                    <div id="ocr-progress-box" class="hidden space-y-1">
+                        <div class="flex justify-between text-[11px] font-bold text-slate-600">
+                            <span id="ocr-status-label">Initializing OCR Engine...</span>
+                            <span id="ocr-pct-label">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="ocr-progress-bar" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Extracted Editable Text Output -->
+                <div class="md:col-span-7 flex flex-col justify-between space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-extrabold text-slate-800">Extracted Editable Text</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="copyOcrOutput()" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Copy Text</button>
+                            <button type="button" onclick="downloadOcrTxt()" class="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 text-[11px] font-bold">Download .TXT</button>
+                        </div>
+                    </div>
+                    <textarea id="ocr-output-area" rows="13" placeholder="Extracted text will appear here after scanning an image..." class="w-full flex-1 p-4 rounded-2xl border border-slate-300 text-xs sm:text-sm leading-relaxed focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- FREEMIUM / PRO PLAN MODAL                                  -->
+    <!-- ========================================================== -->
+    <div id="modal-plan" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-600">UKS Academy Document Suite</span>
+                    <h3 class="font-extrabold text-lg text-slate-900">Upgrade to PDF &amp; OCR Pro Unlimited</h3>
+                </div>
+                <button type="button" onclick="closePlanModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-4 rounded-2xl border border-slate-200 space-y-2">
+                    <span class="font-extrabold text-slate-900 block">Free Starter</span>
+                    <p class="text-xl font-extrabold">$0 <span class="text-[11px] font-normal text-slate-500">/ forever</span></p>
+                    <ul class="text-slate-600 space-y-1 pt-2">
+                        <li>✓ Images to PDF &amp; PDF Merger</li>
+                        <li>✓ Scan Compressor &amp; OCR</li>
+                        <li>✓ 5 Export Tasks per Day</li>
+                        <li>✓ 100% Local Zero-Upload Privacy</li>
+                    </ul>
+                </div>
+                <div class="p-4 rounded-2xl border-2 border-purple-600 bg-purple-50/40 space-y-2">
+                    <span class="font-extrabold text-purple-700 block">UKS Document Pro</span>
+                    <p class="text-xl font-extrabold text-slate-900">$8 <span class="text-[11px] font-normal text-slate-500">/ month</span></p>
+                    <ul class="text-slate-700 space-y-1 pt-2">
+                        <li>✓ Unlimited Batch Conversions</li>
+                        <li>✓ Unlimited Multi-PDF Merging</li>
+                        <li>✓ Unlimited Urdu/English OCR</li>
+                        <li>✓ Priority Support &amp; Updates</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                <label class="block text-[11px] font-bold text-slate-700">Activate UKS Document Pro License Key:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="inp-pro-key" placeholder="Enter key (e.g., UKS-PDF-2026)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono uppercase">
+                    <button type="button" onclick="activatePdfPro()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">Activate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-purple-400"></i>
+            <span id="toast-msg">Ready</span>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ==========================================================
+        // 1. STATE & FREEMIUM DAILY QUOTA TRACKING
+        // ==========================================================
+        const STORAGE_KEY = 'uks_pdf_ocr_v1';
+        const DAILY_FREE_LIMIT = 5;
+
+        let state = {
+            plan: 'free',
+            usageDate: new Date().toISOString().split('T')[0],
+            tasksToday: 0
+        };
+
+        let img2PdfQueue = []; // { name, dataUrl, type }
+        let mergePdfQueue = []; // { name, size, arrayBuffer }
+        let compressQueue = []; // { name, origSize, imgObj, compressedDataUrl, compressedSize }
+        let ocrImageDataUrl = null;
+
+        function loadQuotaState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const today = new Date().toISOString().split('T')[0];
+                    if (parsed.usageDate !== today) {
+                        parsed.usageDate = today;
+                        parsed.tasksToday = 0;
+                    }
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {}
+            updatePlanHeader();
+        }
+
+        function saveQuotaState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function consumeTaskQuota() {
+            if (state.plan === 'pro') return true;
+            if (state.tasksToday < DAILY_FREE_LIMIT) {
+                state.tasksToday++;
+                saveQuotaState();
+                updatePlanHeader();
+                return true;
+            }
+            openPlanModal();
+            showToast('Daily free limit reached (5/5 tasks). Upgrade to Document Pro.');
+            return false;
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => box.classList.add('translate-y-20', 'opacity-0'), 3200);
+        }
+
+        function triggerBlobDownload(bytes, filename, mimeType) {
+            const blob = new Blob([bytes], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==========================================================
+        // 2. TOOL 1: REAL IMAGES TO PDF ENGINE (PDF-LIB)
+        // ==========================================================
+        function handleImg2PdfFiles(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    img2PdfQueue.push({
+                        name: file.name,
+                        dataUrl: e.target.result,
+                        type: file.type
+                    });
+                    renderImg2PdfQueue();
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function renderImg2PdfQueue() {
+            const box = document.getElementById('img2pdf-list');
+            if (img2PdfQueue.length === 0) {
+                box.innerHTML = `<div class="col-span-full py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs text-slate-400">No images selected yet. Click <strong>"Select Images (JPG / PNG)"</strong> above to add pages.</div>`;
+                return;
+            }
+
+            box.innerHTML = img2PdfQueue.map((item, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 relative">
+                    <img src="${item.dataUrl}" alt="Page ${idx + 1}" class="w-full h-28 object-cover rounded-lg border border-slate-200 bg-white">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-bold text-slate-700 truncate">Page ${idx + 1}</span>
+                        <div class="flex items-center gap-1">
+                            ${idx > 0 ? `<button type="button" onclick="moveImgPage(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold" title="Move Left">&larr;</button>` : ''}
+                            ${idx < img2PdfQueue.length - 1 ? `<button type="button" onclick="moveImgPage(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold" title="Move Right">&rarr;</button>` : ''}
+                            <button type="button" onclick="removeImgPage(${idx})" class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 font-bold">✕</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function moveImgPage(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= img2PdfQueue.length) return;
+            const temp = img2PdfQueue[idx];
+            img2PdfQueue[idx] = img2PdfQueue[target];
+            img2PdfQueue[target] = temp;
+            renderImg2PdfQueue();
+        }
+
+        function removeImgPage(idx) {
+            img2PdfQueue.splice(idx, 1);
+            renderImg2PdfQueue();
+        }
+
+        function clearImg2PdfQueue() {
+            img2PdfQueue = [];
+            renderImg2PdfQueue();
+        }
+
+        // Convert any image (including WebP) cleanly to PNG/JPEG canvas bytes for pdf-lib
+        function normalizeImageToJpegBytes(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                    canvas.toBlob(async (blob) => {
+                        const buf = await blob.arrayBuffer();
+                        resolve({ bytes: buf, width: img.width, height: img.height });
+                    }, 'image/jpeg', 0.92);
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        async function buildImagePdf() {
+            if (img2PdfQueue.length === 0) {
+                showToast('Please add at least one image first.');
+                return;
+            }
+            if (!consumeTaskQuota()) return;
+
+            const btn = document.getElementById('btn-build-pdf');
+            btn.disabled = true;
+            btn.textContent = 'Building PDF...';
+
+            try {
+                const { PDFDocument } = PDFLib;
+                const pdfDoc = await PDFDocument.create();
+                const pageSizeMode = document.getElementById('pdf-page-size').value;
+                const margin = parseInt(document.getElementById('pdf-margin').value) || 0;
+
+                for (const item of img2PdfQueue) {
+                    const { bytes, width, height } = await normalizeImageToJpegBytes(item.dataUrl);
+                    const embeddedImg = await pdfDoc.embedJpg(bytes);
+
+                    let pageW, pageH;
+                    if (pageSizeMode === 'A4') {
+                        pageW = 595.28;
+                        pageH = 841.89;
+                    } else if (pageSizeMode === 'LETTER') {
+                        pageW = 612;
+                        pageH = 792;
+                    } else {
+                        pageW = width;
+                        pageH = height;
+                    }
+
+                    const page = pdfDoc.addPage([pageW, pageH]);
+                    const availW = Math.max(10, pageW - margin * 2);
+                    const availH = Math.max(10, pageH - margin * 2);
+                    const scale = Math.min(availW / width, availH / height);
+                    const drawW = width * scale;
+                    const drawH = height * scale;
+
+                    page.drawImage(embeddedImg, {
+                        x: (pageW - drawW) / 2,
+                        y: (pageH - drawH) / 2,
+                        width: drawW,
+                        height: drawH
+                    });
+                }
+
+                const pdfBytes = await pdfDoc.save();
+                let outName = document.getElementById('pdf-output-name').value.trim() || 'uks_document.pdf';
+                if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
+
+                triggerBlobDownload(pdfBytes, outName, 'application/pdf');
+                showToast(`Downloaded ${outName} (${img2PdfQueue.length} pages)!`);
+            } catch (err) {
+                showToast('Error generating PDF. Please verify image files.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="file-down" class="w-4 h-4"></i><span>Generate &amp; Download PDF</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================================
+        // 3. TOOL 2: REAL MULTI-PDF MERGER (PDF-LIB)
+        // ==========================================================
+        async function handleMergePdfFiles(event) {
+            const files = Array.from(event.target.files || []);
+            for (const file of files) {
+                const buf = await file.arrayBuffer();
+                mergePdfQueue.push({
+                    name: file.name,
+                    sizeKB: Math.round(file.size / 1024),
+                    arrayBuffer: buf
+                });
+            }
+            renderMergePdfList();
+            event.target.value = '';
+        }
+
+        function renderMergePdfList() {
+            const box = document.getElementById('merge-pdf-list');
+            if (mergePdfQueue.length === 0) {
+                box.innerHTML = `<div class="py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs text-slate-400">Upload 2 or more <strong>.PDF</strong> files to reorder and merge them locally.</div>`;
+                return;
+            }
+            box.innerHTML = mergePdfQueue.map((f, idx) => `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div class="truncate">
+                        <span class="font-extrabold text-indigo-600 mr-2">#${idx + 1}</span>
+                        <strong class="text-slate-900">${escapeHtml(f.name)}</strong>
+                        <span class="text-slate-400 ml-1.5">(${f.sizeKB} KB)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${idx > 0 ? `<button type="button" onclick="moveMergePdf(${idx}, -1)" class="px-2 py-1 rounded bg-white border border-slate-300 font-bold">&uarr;</button>` : ''}
+                        ${idx < mergePdfQueue.length - 1 ? `<button type="button" onclick="moveMergePdf(${idx}, 1)" class="px-2 py-1 rounded bg-white border border-slate-300 font-bold">&darr;</button>` : ''}
+                        <button type="button" onclick="removeMergePdf(${idx})" class="px-2 py-1 rounded bg-rose-50 text-rose-600 font-bold">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function moveMergePdf(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= mergePdfQueue.length) return;
+            const tmp = mergePdfQueue[idx];
+            mergePdfQueue[idx] = mergePdfQueue[target];
+            mergePdfQueue[target] = tmp;
+            renderMergePdfList();
+        }
+
+        function removeMergePdf(idx) {
+            mergePdfQueue.splice(idx, 1);
+            renderMergePdfList();
+        }
+
+        async function mergeSelectedPdfs() {
+            if (mergePdfQueue.length < 2) {
+                showToast('Please add at least 2 PDF files to merge.');
+                return;
+            }
+            if (!consumeTaskQuota()) return;
+
+            const btn = document.getElementById('btn-merge-pdfs');
+            btn.disabled = true;
+            btn.textContent = 'Merging PDFs...';
+
+            try {
+                const { PDFDocument } = PDFLib;
+                const mergedPdf = await PDFDocument.create();
+
+                for (const item of mergePdfQueue) {
+                    const srcDoc = await PDFDocument.load(item.arrayBuffer);
+                    const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+                    copiedPages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                const mergedBytes = await mergedPdf.save();
+                let outName = document.getElementById('merge-output-name').value.trim() || 'uks_merged.pdf';
+                if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
+
+                triggerBlobDownload(mergedBytes, outName, 'application/pdf');
+                showToast(`Merged ${mergePdfQueue.length} PDFs into ${outName}!`);
+            } catch (e) {
+                showToast('Failed to merge one of the PDFs (ensure files are not password-locked).');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="merge" class="w-4 h-4"></i><span>Merge &amp; Download Combined PDF</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================================
+        // 4. TOOL 3: REAL IMAGE / SCAN COMPRESSOR + PDF PACKAGER
+        // ==========================================================
+        function handleCompressFiles(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = new Image();
+                    img.onload = function () {
+                        compressQueue.push({
+                            name: file.name,
+                            origSize: file.size,
+                            imgObj: img,
+                            compressedDataUrl: '',
+                            compressedSize: 0
+                        });
+                        updateCompressionPreview();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function updateCompressionPreview() {
+            const qualityPct = parseInt(document.getElementById('compress-quality-slider').value) || 65;
+            const maxWidth = parseInt(document.getElementById('compress-max-width').value) || 1240;
+            document.getElementById('compress-quality-label').textContent = `${qualityPct}% Quality`;
+
+            const box = document.getElementById('compress-results-box');
+            if (compressQueue.length === 0) return;
+
+            compressQueue.forEach(item => {
+                const img = item.imgObj;
+                const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+                const targetW = Math.round(img.width * scale);
+                const targetH = Math.round(img.height * scale);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, targetW, targetH);
+                ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                const dataUrl = canvas.toDataURL('image/jpeg', qualityPct / 100);
+                item.compressedDataUrl = dataUrl;
+                item.compressedSize = Math.round((dataUrl.length * 3) / 4);
+            });
+
+            box.innerHTML = compressQueue.map((it, idx) => {
+                const origKB = Math.max(1, Math.round(it.origSize / 1024));
+                const newKB = Math.max(1, Math.round(it.compressedSize / 1024));
+                const savedPct = Math.max(0, Math.round(((origKB - newKB) / origKB) * 100));
+                return `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                        <div class="truncate">
+                            <strong class="text-slate-900 block truncate">${escapeHtml(it.name)}</strong>
+                            <span class="text-slate-500">Original: ${origKB} KB &rarr; Compressed: <strong class="text-emerald-700">${newKB} KB</strong></span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">-${savedPct}%</span>
+                            <button type="button" onclick="removeCompressItem(${idx})" class="text-rose-500 font-bold">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeCompressItem(idx) {
+            compressQueue.splice(idx, 1);
+            if (compressQueue.length === 0) {
+                document.getElementById('compress-results-box').innerHTML = `<div class="py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs text-slate-400">Select high-resolution document photos to see real-time before/after file size savings.</div>`;
+            } else {
+                updateCompressionPreview();
+            }
+        }
+
+        async function downloadCompressedPdf() {
+            if (compressQueue.length === 0) {
+                showToast('Please upload at least one image to compress.');
+                return;
+            }
+            if (!consumeTaskQuota()) return;
+
+            const { PDFDocument } = PDFLib;
+            const pdfDoc = await PDFDocument.create();
+
+            for (const item of compressQueue) {
+                const res = await fetch(item.compressedDataUrl);
+                const buf = await res.arrayBuffer();
+                const jpg = await pdfDoc.embedJpg(buf);
+                const page = pdfDoc.addPage([jpg.width, jpg.height]);
+                page.drawImage(jpg, { x: 0, y: 0, width: jpg.width, height: jpg.height });
+            }
+
+            const bytes = await pdfDoc.save();
+            triggerBlobDownload(bytes, 'uks_compressed_scans.pdf', 'application/pdf');
+            showToast('Downloaded lightweight compressed PDF!');
+        }
+
+        // ==========================================================
+        // 5. TOOL 4: REAL MULTI-LINGUAL IMAGE TO TEXT OCR (TESSERACT.JS)
+        // ==========================================================
+        function handleOcrImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                ocrImageDataUrl = e.target.result;
+                document.getElementById('ocr-preview-img').src = ocrImageDataUrl;
+                document.getElementById('ocr-preview-wrapper').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function syncOcrDirection() {
+            const lang = document.getElementById('ocr-lang-select').value;
+            const outArea = document.getElementById('ocr-output-area');
+            if (lang === 'urd' || lang === 'ara') {
+                outArea.dir = 'rtl';
+                outArea.classList.add('font-rtl');
+            } else {
+                outArea.dir = 'ltr';
+                outArea.classList.remove('font-rtl');
+            }
+        }
+
+        async function runTesseractOCR() {
+            if (!ocrImageDataUrl) {
+                showToast('Please upload an image first.');
+                return;
+            }
+            if (!consumeTaskQuota()) return;
+
+            const lang = document.getElementById('ocr-lang-select').value;
+            const btn = document.getElementById('btn-run-ocr');
+            const progBox = document.getElementById('ocr-progress-box');
+            const progBar = document.getElementById('ocr-progress-bar');
+            const statusLabel = document.getElementById('ocr-status-label');
+            const pctLabel = document.getElementById('ocr-pct-label');
+
+            btn.disabled = true;
+            progBox.classList.remove('hidden');
+            progBar.style.width = '10%';
+            statusLabel.textContent = 'Loading OCR Language Data...';
+            pctLabel.textContent = '10%';
+
+            try {
+                const worker = await Tesseract.createWorker(lang, 1, {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            const pct = Math.round((m.progress || 0) * 100);
+                            progBar.style.width = `${pct}%`;
+                            statusLabel.textContent = 'Recognizing Text...';
+                            pctLabel.textContent = `${pct}%`;
+                        }
+                    }
+                });
+
+                const { data: { text } } = await worker.recognize(ocrImageDataUrl);
+                await worker.terminate();
+
+                syncOcrDirection();
+                document.getElementById('ocr-output-area').value = text.trim();
+                showToast('Text extraction complete!');
+            } catch (err) {
+                showToast('OCR error: Please check internet connection to load language training data.');
+            } finally {
+                btn.disabled = false;
+                progBox.classList.add('hidden');
+            }
+        }
+
+        function copyOcrOutput() {
+            const area = document.getElementById('ocr-output-area');
+            if (!area.value.trim()) return;
+            area.select();
+            document.execCommand('copy');
+            showToast('Extracted text copied!');
+        }
+
+        function downloadOcrTxt() {
+            const text = document.getElementById('ocr-output-area').value;
+            if (!text.trim()) return;
+            triggerBlobDownload(new TextEncoder().encode(text), 'uks_extracted_ocr_text.txt', 'text/plain;charset=utf-8');
+            showToast('Downloaded .TXT file!');
+        }
+
+        // ==========================================================
+        // 6. TABS, PLAN GATING & HELPERS
+        // ==========================================================
+        function switchToolTab(tab) {
+            ['img2pdf', 'merge', 'compress', 'ocr'].forEach(t => {
+                document.getElementById(`tool-${t}`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap';
+            });
+            document.getElementById(`tool-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tab}`).className = 'px-3.5 py-1.5 rounded-lg bg-white text-purple-700 shadow-xs text-xs font-bold flex items-center gap-1.5 whitespace-nowrap';
+        }
+
+        function updatePlanHeader() {
+            const dot = document.getElementById('plan-dot');
+            const label = document.getElementById('plan-label');
+            if (state.plan === 'pro') {
+                dot.className = 'w-2 h-2 rounded-full bg-purple-600';
+                label.textContent = 'Document Pro (Unlimited)';
+            } else {
+                const left = Math.max(0, DAILY_FREE_LIMIT - state.tasksToday);
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                label.textContent = `Free Plan (${left} Tasks Left Today)`;
+            }
+        }
+
+        function openPlanModal() {
+            document.getElementById('modal-plan').classList.remove('hidden');
+        }
+        function closePlanModal() {
+            document.getElementById('modal-plan').classList.add('hidden');
+        }
+        function activatePdfPro() {
+            const key = document.getElementById('inp-pro-key').value.trim().toUpperCase();
+            if (key.startsWith('UKS-') && key.length >= 8) {
+                state.plan = 'pro';
+                saveQuotaState();
+                updatePlanHeader();
+                closePlanModal();
+                showToast('UKS Document Pro Unlimited unlocked!');
+            } else {
+                showToast('Enter a valid UKS-XXXX-XXXX license key.');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        window.onload = function () {
+            loadQuotaState();
+        };
+    </script>
+</body>
+</html>
